@@ -160,3 +160,113 @@ th { color: var(--muted); font-weight: 500; }
   nav a { border-left: 0; border-bottom: 2px solid transparent; }
   nav a.active { border-bottom-color: var(--ribbon); }
 }
+
+/* ── 收口裁决：口拨两档 ───────────────────────────────────────────── */
+.dial-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.dial {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.6rem;
+}
+.dial-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  background: rgba(244, 239, 230, 0.04);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.dial-btn:hover { border-color: rgba(244, 239, 230, 0.35); }
+.dial-btn.active {
+  border-color: var(--ribbon);
+  background: rgba(196, 59, 91, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(196, 59, 91, 0.45);
+}
+.dial-btn.active .dial-label { color: var(--ribbon-soft); }
+.dial-label { font-family: var(--display); font-size: 1.05rem; font-weight: 700; }
+.dial-hint { font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.dial-current { margin: 0.7rem 0 0; font-size: 0.92rem; color: var(--muted); }
+.check-label { display: flex; align-items: center; gap: 0.4rem; min-width: auto; }
+.check-label input { min-width: auto; width: auto; }
+.cell-note { margin-top: 0.2rem; font-size: 0.8rem; color: var(--muted); }
+
+/* ── 六栏并排证据 ─────────────────────────────────────────────────── */
+.evidence-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.7rem;
+}
+.channel-card {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--paper-dim);
+  background: rgba(244, 239, 230, 0.035);
+  padding: 0.7rem 0.85rem;
+  min-width: 0;
+}
+.channel-card h4 {
+  margin: 0 0 0.55rem;
+  font-family: var(--display);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.channel-card.col-bar { border-top-color: #7fb4d8; }
+.channel-card.col-lamp-on { border-top-color: var(--ribbon); }
+.channel-card.col-lamp-off { border-top-color: var(--ok); }
+.channel-card.col-path { border-top-color: #c9a86a; }
+.channel-card.col-final { border-top-color: #8fd0b0; }
+.channel-card.col-events { border-top-color: #b39ddb; }
+.channel-card.col-seam-ok { border-top-color: var(--ok); }
+.channel-card.col-seam-bad { border-top-color: var(--ribbon); }
+.kv {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.28rem 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.kv-k {
+  flex: 0 0 4.6rem;
+  color: var(--muted);
+}
+.kv-v { flex: 1; min-width: 0; word-break: break-word; }
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 15rem;
+  overflow: auto;
+}
+.event-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.event-at { color: var(--muted); font-variant-numeric: tabular-nums; }
+.event-detail { flex: 1; min-width: 12rem; word-break: break-word; }
+.seam-issues { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--ribbon-soft); font-size: 0.85rem; }
+@media (max-width: 860px) {
+  .evidence-grid { grid-template-columns: 1fr; }
+}

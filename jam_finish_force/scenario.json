@@ -1,0 +1,33 @@
+{
+  "id": "jam_finish_force",
+  "title": "jam-block-bing 开打中且卡纸灯仍亮 —— 强制档允许完成且留可核解释",
+  "gear": "force",
+  "gear_label": "强制档：灯亮可强制完成，作业到已完成且灯与纸道给出可核解释",
+  "dial_endpoint": "PUT /api/收口裁决 {\"mode\": \"force\"}",
+  "scenario_endpoint": "POST /api/收口试验/搭建",
+  "target_job_title": "jam-block-bing",
+  "target_head": "head-a",
+  "target_pages": 5,
+  "peer_job_title": "jam-block-jia",
+  "peer_head": "head-b",
+  "action": "POST /api/作业/{target_id}/收口",
+  "expected": {
+    "finish_http_status": 200,
+    "job_status_after": "已完成",
+    "adjudication_code": "JAM_FINISH_FORCED",
+    "lamp_after": "on",
+    "lamp_code_kept": "JAM_LAMP_ON",
+    "must_not_pretend_lamp_never_lit": true,
+    "paper_note_contains": ["#{job_id}", "JAM_FINISH_FORCED", "清卡"],
+    "force_event_kind": "强制收口",
+    "normal_event_for_target": 0,
+    "head_released": true,
+    "pages_counted_once": true,
+    "peer_untouched": true,
+    "seam_consistent": true
+  },
+  "swap_proof": "../fixtures/jam_finish/switch_swap_bing.py",
+  "assertion_script": "../fixtures/jam_finish/assert_force_complete.py",
+  "runner": "run.sh",
+  "exit_code_contract": "断言全过退出 0；任一失败退出非零"
+}

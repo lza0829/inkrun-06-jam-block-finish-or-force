@@ -30,14 +30,16 @@ CREATE TABLE IF NOT EXISTS paper_path (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   jammed INTEGER NOT NULL DEFAULT 0,
   sheet_in_path INTEGER NOT NULL DEFAULT 0,
-  note TEXT DEFAULT ''
+  note TEXT DEFAULT '',
+  lamp_code TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS policy (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   exclusive_mode TEXT NOT NULL,
   jam_fate TEXT NOT NULL,
   cancel_releases INTEGER NOT NULL,
-  requeue_front INTEGER NOT NULL
+  requeue_front INTEGER NOT NULL,
+  jam_finish_mode TEXT NOT NULL DEFAULT 'block'
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,11 +50,26 @@ CREATE TABLE IF NOT EXISTS events (
 """
 
 
+def _migrate(con: sqlite3.Connection) -> None:
+    """旧库补列：收口裁决档位与卡纸灯码。"""
+    policy_cols = {r[1] for r in con.execute("PRAGMA table_info(policy)").fetchall()}
+    if "jam_finish_mode" not in policy_cols:
+        con.execute(
+            "ALTER TABLE policy ADD COLUMN jam_finish_mode TEXT NOT NULL DEFAULT 'block'"
+        )
+    paper_cols = {r[1] for r in con.execute("PRAGMA table_info(paper_path)").fetchall()}
+    if "lamp_code" not in paper_cols:
+        con.execute(
+            "ALTER TABLE paper_path ADD COLUMN lamp_code TEXT NOT NULL DEFAULT ''"
+        )
+
+
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=10.0)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    _migrate(con)
     return con
 
 

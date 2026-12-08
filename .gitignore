@@ -4,4 +4,6 @@ __pycache__/
 .venv/
 dist/
 data/*.db
-.DS_Store
+backend/data/
+fixtures/.runs/
+*.DS_Store

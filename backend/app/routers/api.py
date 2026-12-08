@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from app.services import spool
+from app.services import spool, closeout
 
 router = APIRouter()
 
@@ -17,11 +17,39 @@ class PolicyBody(BaseModel):
     jam_fate: str = "卡纸挂起"
     cancel_releases: bool = True
     requeue_front: bool = False
+    jam_finish_mode: str | None = None
 
 
 class JamBody(BaseModel):
     jammed: bool
     note: str = ""
+
+
+class FinishBody(BaseModel):
+    mode: str | None = None
+
+
+class CloseoutModeBody(BaseModel):
+    mode: str
+
+
+class ScenarioBody(BaseModel):
+    target_title: str = "jam-block-yi"
+    target_head: str = "head-a"
+    target_pages: int = 4
+    peer_title: str | None = None
+    peer_head: str = "head-b"
+    peer_pages: int = 2
+    gear: str | None = None
+    jam: bool = True
+    jam_note: str = ""
+
+
+def _raise_closeout_error(e: closeout.CloseoutError) -> None:
+    raise HTTPException(
+        status_code=e.status_code,
+        detail={"code": e.code, "message": str(e), **e.payload},
+    ) from e
 
 
 @router.get("/机头")
@@ -51,7 +79,36 @@ def api_policy():
 
 @router.put("/策略")
 def api_save_policy(body: PolicyBody):
-    return spool.save_policy(body.model_dump())
+    try:
+        return spool.save_policy(body.model_dump())
+    except closeout.CloseoutError as e:
+        _raise_closeout_error(e)
+
+
+@router.get("/收口裁决")
+def api_closeout_state():
+    return closeout.closeout_state()
+
+
+@router.put("/收口裁决")
+def api_set_closeout_mode(body: CloseoutModeBody):
+    try:
+        return closeout.set_closeout_mode(body.mode)
+    except closeout.CloseoutError as e:
+        _raise_closeout_error(e)
+
+
+@router.post("/收口试验/搭建")
+def api_build_scenario(body: ScenarioBody):
+    try:
+        return closeout.build_jam_finish_scenario(body.model_dump())
+    except closeout.CloseoutError as e:
+        _raise_closeout_error(e)
+
+
+@router.get("/收口对账/{job_id}")
+def api_closeout_evidence(job_id: int):
+    return closeout.closeout_evidence(job_id)
 
 
 @router.post("/作业")
@@ -71,11 +128,11 @@ def api_start(job_id: int):
 
 
 @router.post("/作业/{job_id}/收口")
-def api_finish(job_id: int):
+def api_finish(job_id: int, body: FinishBody | None = None):
     try:
-        return spool.finish_print(job_id)
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
+        return closeout.finish_closeout(job_id, mode=(body.mode if body else None))
+    except closeout.CloseoutError as e:
+        _raise_closeout_error(e)
 
 
 @router.post("/作业/{job_id}/取消")

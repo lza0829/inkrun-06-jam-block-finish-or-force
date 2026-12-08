@@ -1,0 +1,30 @@
+{
+  "id": "jam_finish_block",
+  "title": "jam-block-yi 开打中且卡纸灯仍亮 —— 禁止档收口必须失败",
+  "gear": "block",
+  "gear_label": "禁止档：灯亮时收口只能认失败，不得已完成",
+  "dial_endpoint": "PUT /api/收口裁决 {\"mode\": \"block\"}",
+  "scenario_endpoint": "POST /api/收口试验/搭建",
+  "target_job_title": "jam-block-yi",
+  "target_head": "head-a",
+  "target_pages": 4,
+  "peer_job_title": "jam-block-jia",
+  "peer_head": "head-b",
+  "action": "POST /api/作业/{target_id}/收口",
+  "expected": {
+    "finish_http_status": 409,
+    "error_code": "JAM_FINISH_BLOCKED",
+    "job_status_after": ["开打中", "挂起"],
+    "job_must_not_be": ["已完成", "已取消", "已作废"],
+    "head_state_after": "开打中",
+    "lock_held_by_target": true,
+    "lamp_after": "on",
+    "lamp_code": "JAM_LAMP_ON",
+    "rejection_event_kind": "收口驳回",
+    "completion_event_for_target": 0,
+    "seam_consistent": true
+  },
+  "assertion_script": "../fixtures/jam_finish/assert_block_when_lamp.py",
+  "runner": "run.sh",
+  "exit_code_contract": "断言全过退出 0；任一失败退出非零"
+}

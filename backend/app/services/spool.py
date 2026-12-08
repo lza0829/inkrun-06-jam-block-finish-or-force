@@ -33,14 +33,24 @@ def get_policy():
 
 def save_policy(body: dict):
     with db() as con:
+        # jam_finish_mode 是收口裁决档位；旧调用方不传时保留现值，避免被策略页误重置。
+        current = one(con, "SELECT jam_finish_mode FROM policy WHERE id=1")
+        mode = body.get("jam_finish_mode")
+        if mode is None or mode == "":
+            mode = (current or {}).get("jam_finish_mode") or "block"
+        else:
+            from app.services.closeout import normalize_mode
+            mode = normalize_mode(mode)
         con.execute(
-            """UPDATE policy SET exclusive_mode=?, jam_fate=?, cancel_releases=?, requeue_front=?
+            """UPDATE policy SET exclusive_mode=?, jam_fate=?, cancel_releases=?, requeue_front=?,
+               jam_finish_mode=?
                WHERE id=1""",
             (
                 body.get("exclusive_mode", "独占开打"),
                 body.get("jam_fate", "卡纸挂起"),
                 1 if body.get("cancel_releases", True) else 0,
                 1 if body.get("requeue_front", False) else 0,
+                mode,
             ),
         )
         log(con, "策略", "假脱机策略已保存")
@@ -94,41 +104,21 @@ def start_print(job_id: int):
 
 
 def finish_print(job_id: int):
-    with db() as con:
-        job = one(con, "SELECT * FROM jobs WHERE id=?", (job_id,))
-        if not job:
-            raise ValueError("作业不存在")
-        if job["status"] != "开打中":
-            raise ValueError("仅开打中作业可收口")
-        paper = one(con, "SELECT * FROM paper_path WHERE id=1")
-        if paper and paper["jammed"]:
-            raise ValueError("卡纸未清，不能收口成功")
-        con.execute(
-            "UPDATE jobs SET status=?, note=? WHERE id=?",
-            ("已完成", "假脱机收口", job_id),
-        )
-        con.execute(
-            "UPDATE heads SET state=?, pages_done=pages_done+? WHERE id=?",
-            ("空闲", job["pages"], job["head_id"]),
-        )
-        con.execute(
-            "UPDATE locks SET job_id=NULL, held=0, since=NULL WHERE head_id=?",
-            (job["head_id"],),
-        )
-        con.execute(
-            "UPDATE paper_path SET sheet_in_path=0, note=? WHERE id=1",
-            ("纸道清空",),
-        )
-        log(con, "收口", f"作业#{job_id} 完成，释放独占")
-        return one(con, "SELECT * FROM jobs WHERE id=?", (job_id,))
+    # 收口一律走两档裁决（禁止档灯亮驳回 / 强制档留痕完成），旧入口不再自带判定。
+    from app.services import closeout
+    return closeout.finish_closeout(job_id)
 
 
 def set_jam(jammed: bool, note: str = ""):
     with db() as con:
         policy = one(con, "SELECT * FROM policy WHERE id=1")
         con.execute(
-            "UPDATE paper_path SET jammed=?, note=? WHERE id=1",
-            (1 if jammed else 0, note or ("卡纸检出" if jammed else "卡纸已清")),
+            "UPDATE paper_path SET jammed=?, note=?, lamp_code=? WHERE id=1",
+            (
+                1 if jammed else 0,
+                note or ("卡纸检出" if jammed else "卡纸已清"),
+                "JAM_LAMP_ON" if jammed else "",
+            ),
         )
         if jammed:
             active = rows(con, "SELECT * FROM jobs WHERE status='开打中'")

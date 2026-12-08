@@ -4,6 +4,7 @@ import Spool from "./pages/Spool";
 import Locks from "./pages/Locks";
 import StartPrint from "./pages/StartPrint";
 import Jam from "./pages/Jam";
+import Closeout from "./pages/Closeout";
 import Cancel from "./pages/Cancel";
 import Requeue from "./pages/Requeue";
 import PaperPath from "./pages/PaperPath";
@@ -18,6 +19,7 @@ const NAV = [
   ["/locks", "独占闩"],
   ["/start", "开打手"],
   ["/jam", "卡纸灯"],
+  ["/closeout", "收口裁决"],
   ["/cancel", "取消栏"],
   ["/requeue", "重排队"],
   ["/paper", "纸道旁读"],
@@ -50,6 +52,7 @@ export default function App() {
             <Route path="/locks" element={<Locks />} />
             <Route path="/start" element={<StartPrint />} />
             <Route path="/jam" element={<Jam />} />
+            <Route path="/closeout" element={<Closeout />} />
             <Route path="/cancel" element={<Cancel />} />
             <Route path="/requeue" element={<Requeue />} />
             <Route path="/paper" element={<PaperPath />} />
